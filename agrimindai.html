@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgriMindAI — Field Log & Forecast</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Arvo:wght@400;700&family=Special+Elite&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+Tamil:wght@500;700&family=Noto+Sans+Devanagari:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#EDE6D3;
+    --card:#F5F0E3;
+    --ruled:#D8CDB0;
+    --ink:#20303A;
+    --ink-soft:#51606A;
+    --stamp:#A13E2D;
+    --brass:#B08D57;
+    --moss:#4F6D52;
+    --steel:#3C6E8F;
+    --radius:4px;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0; background:var(--paper); color:var(--ink);
+    font-family:'Inter',sans-serif; -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.display{font-family:'Arvo',serif; font-weight:700; margin:0; letter-spacing:-0.01em;}
+  .stamp-text{font-family:'Special Elite',monospace; letter-spacing:0.06em;}
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  a{color:inherit;}
+  button, select, input{font-family:'Inter',sans-serif;}
+  @media (prefers-reduced-motion: reduce){ *{animation-duration:0.001ms !important; transition-duration:0.001ms !important;} }
+  a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible{ outline:2px solid var(--moss); outline-offset:2px; }
+
+  /* Lang-specific font swap */
+  body[data-lang="hi"] .translatable, body[data-lang="hi"] h1, body[data-lang="hi"] h2, body[data-lang="hi"] h3{ font-family:'Noto Sans Devanagari','Inter',sans-serif; }
+  body[data-lang="ta"] .translatable, body[data-lang="ta"] h1, body[data-lang="ta"] h2, body[data-lang="ta"] h3{ font-family:'Noto Sans Tamil','Inter',sans-serif; }
+
+  header.ledger-head{
+    display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;
+    padding:26px 36px; border-bottom:2px solid var(--ink); background:var(--card);
+  }
+  .brand-block{display:flex; align-items:center; gap:16px;}
+  .stamp-circle{
+    width:56px; height:56px; border-radius:50%; border:2.5px solid var(--stamp); color:var(--stamp);
+    display:flex; align-items:center; justify-content:center; text-align:center; transform:rotate(-8deg);
+    font-family:'Special Elite',monospace; font-size:0.55rem; line-height:1.1; letter-spacing:0.03em; flex-shrink:0;
+  }
+  .brand-title h1{font-size:1.5rem;}
+  .brand-title p{margin:2px 0 0; font-size:0.78rem; color:var(--ink-soft); font-family:'Special Elite',monospace;}
+  .lang-select{
+    padding:8px 12px; border:1.5px solid var(--ink); border-radius:var(--radius); background:var(--paper);
+    font-size:0.85rem; color:var(--ink); cursor:pointer;
+  }
+
+  .tabs{
+    display:flex; gap:2px; padding:0 36px; background:var(--paper); border-bottom:2px solid var(--ink); overflow-x:auto;
+  }
+  .tabs a{
+    padding:12px 18px; text-decoration:none; font-size:0.82rem; font-weight:600; color:var(--ink-soft); white-space:nowrap;
+    border:2px solid var(--ink); border-bottom:none; border-radius:6px 6px 0 0; background:var(--paper); margin-top:8px; position:relative; top:2px;
+  }
+  .tabs a:hover{ color:var(--ink); background:var(--card); }
+
+  .wrap{max-width:1120px; margin:0 auto; padding:44px 36px;}
+  .section-head{display:flex; align-items:baseline; justify-content:space-between; margin-bottom:26px; flex-wrap:wrap; gap:8px;}
+  .section-head h2{font-size:1.4rem;}
+  .section-head .tag{font-family:'Special Elite',monospace; font-size:0.7rem; color:var(--ink-soft);}
+
+  .card{
+    background:var(--card); border:2px solid var(--ink); border-radius:6px; padding:26px;
+    background-image: repeating-linear-gradient(var(--card) 0 27px, var(--ruled) 27px 28px);
+    background-position: 0 60px;
+  }
+  .card-plain{ background:var(--card); border:2px solid var(--ink); border-radius:6px; padding:26px; }
+  .panel-grid{display:grid; grid-template-columns:1fr 1fr; gap:26px;}
+  @media (max-width:900px){ .panel-grid{grid-template-columns:1fr;} }
+
+  .panel-title{display:flex; align-items:center; gap:10px; margin-bottom:20px;}
+  .panel-dot{width:11px; height:11px; border-radius:50%; border:2px solid var(--ink);}
+  .panel-dot.sky{background:var(--steel);}
+  .panel-dot.ground{background:var(--brass);}
+
+  .locate-row{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:18px;}
+  .locate-row input{flex:1; min-width:180px; padding:11px 14px; border:1.5px solid var(--ink); border-radius:var(--radius); background:var(--paper); font-size:0.88rem; color:var(--ink);}
+  .btn{
+    padding:11px 18px; border-radius:var(--radius); border:2px solid var(--ink); background:var(--moss); color:var(--card);
+    font-weight:600; font-size:0.85rem; cursor:pointer; transition:transform 0.12s ease, background 0.12s ease;
+  }
+  .btn:hover{ transform:translateY(-1px); background:#43604a; }
+  .btn.outline{ background:transparent; color:var(--ink); }
+  .btn.outline:hover{ background:rgba(32,48,58,0.06); }
+  .btn.stamp-btn{ background:var(--stamp); }
+  .btn.stamp-btn:hover{ background:#8a3526; }
+  .status-line{font-size:0.78rem; color:var(--ink-soft); margin-bottom:6px;}
+
+  .stat-row{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:18px 0;}
+  .stat{background:var(--paper); border:1.5px solid var(--ink); border-radius:var(--radius); padding:12px;}
+  .stat .k{font-size:0.65rem; text-transform:uppercase; letter-spacing:0.07em; color:var(--ink-soft); margin-bottom:6px;}
+  .stat .v{font-family:'IBM Plex Mono'; font-size:1.3rem; font-weight:600;}
+
+  .forecast-strip{display:grid; grid-template-columns:repeat(5,1fr); gap:8px;}
+  .fday{background:var(--paper); border:1.5px solid var(--ink); border-radius:var(--radius); padding:9px 5px; text-align:center;}
+  .fday .d{font-size:0.68rem; color:var(--ink-soft); margin-bottom:5px;}
+  .fday .t{font-family:'IBM Plex Mono'; font-size:0.85rem; font-weight:600;}
+  .fday .p{font-size:0.63rem; color:var(--steel); margin-top:3px;}
+
+  .gauge-row{display:flex; gap:20px; flex-wrap:wrap; margin-bottom:22px;}
+  .gauge{width:96px; text-align:center;}
+  .gauge-dial{
+    width:96px; height:48px; border-radius:96px 96px 0 0; position:relative; overflow:hidden;
+    background:conic-gradient(from 270deg, var(--moss) calc(var(--pct)*1%), var(--ruled) 0);
+    mask: radial-gradient(circle at 50% 100%, transparent 34px, black 35px);
+    -webkit-mask: radial-gradient(circle at 50% 100%, transparent 34px, black 35px);
+  }
+  .gauge .label{font-size:0.68rem; color:var(--ink-soft); margin-top:6px;}
+  .gauge .val{font-family:'IBM Plex Mono'; font-weight:600; font-size:0.9rem;}
+
+  .slider-group{margin-bottom:6px;}
+  .slider-group label{display:flex; justify-content:space-between; font-size:0.83rem; margin-bottom:6px;}
+  .slider-group label .val{font-family:'IBM Plex Mono'; color:var(--ink-soft);}
+  input[type=range]{width:100%; -webkit-appearance:none; height:5px; border-radius:3px; background:var(--ruled); outline:none;}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; width:16px; height:16px; border-radius:50%; background:var(--brass); border:2px solid var(--card); cursor:pointer;}
+  .field{margin:18px 0;}
+  .field label{display:block; font-size:0.83rem; margin-bottom:7px;}
+  select{width:100%; padding:10px 12px; border-radius:var(--radius); border:1.5px solid var(--ink); background:var(--paper); font-size:0.86rem; color:var(--ink);}
+
+  .cards{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px;}
+  .icard{background:var(--card); border:1.5px solid var(--ink); border-radius:6px; padding:20px; border-top:4px solid var(--moss);}
+  .icard.warn{border-top-color:var(--stamp);}
+  .icard.info{border-top-color:var(--steel);}
+  .icard .tag{font-family:'Special Elite',monospace; font-size:0.62rem; letter-spacing:0.05em; color:var(--ink-soft); display:block; margin-bottom:8px;}
+  .icard h3{font-size:0.98rem; margin-bottom:6px;}
+  .icard p{font-size:0.86rem; color:var(--ink-soft); line-height:1.5; margin:0;}
+  .empty-note{border:2px dashed var(--ruled); border-radius:6px; padding:32px; text-align:center; color:var(--ink-soft); font-size:0.9rem;}
+
+  table.ledger{width:100%; border-collapse:collapse; font-size:0.82rem;}
+  table.ledger th, table.ledger td{border-bottom:1.5px solid var(--ruled); padding:10px 8px; text-align:left;}
+  table.ledger th{font-family:'Special Elite',monospace; font-size:0.68rem; color:var(--ink-soft); text-transform:uppercase;}
+  table.ledger td.mono{font-family:'IBM Plex Mono';}
+  .row-stamp{
+    display:inline-block; border:1.5px solid var(--stamp); color:var(--stamp); border-radius:4px; padding:2px 6px;
+    font-family:'Special Elite',monospace; font-size:0.66rem; transform:rotate(-3deg);
+  }
+  .del-btn{border:none; background:none; color:var(--stamp); cursor:pointer; font-size:0.9rem;}
+
+  footer{padding:30px 36px; border-top:2px solid var(--ink); display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; font-size:0.76rem; color:var(--ink-soft);}
+</style>
+</head>
+<body data-lang="en">
+
+<header class="ledger-head">
+  <div class="brand-block">
+    <div class="stamp-circle">AGRI<br>MIND<br>AI</div>
+    <div class="brand-title">
+      <h1 class="translatable" data-i18n="brandTitle">AgriMindAI</h1>
+      <p class="translatable" data-i18n="brandSub">Field Log &amp; Forecast</p>
+    </div>
+  </div>
+  <select class="lang-select" id="lang-select">
+    <option value="en">English</option>
+    <option value="hi">हिन्दी</option>
+    <option value="ta">தமிழ்</option>
+  </select>
+</header>
+
+<nav class="tabs">
+  <a href="#sky" class="translatable" data-i18n="tabSky">Sky Reading</a>
+  <a href="#ground" class="translatable" data-i18n="tabGround">Ground Reading</a>
+  <a href="#insights" class="translatable" data-i18n="tabInsights">Insights</a>
+  <a href="#history" class="translatable" data-i18n="tabHistory">History Log</a>
+</nav>
+
+<div class="wrap">
+
+  <section id="sky" style="margin-bottom:48px;">
+    <div class="section-head">
+      <h2 class="translatable" data-i18n="skyHead">Sky Reading</h2>
+      <span class="tag translatable" data-i18n="skyTag">Live · Open-Meteo</span>
+    </div>
+    <div class="card-plain">
+      <div class="panel-title"><span class="panel-dot sky"></span><strong id="sky-location" class="translatable" data-i18n="awaiting">Awaiting location</strong></div>
+      <div class="locate-row">
+        <input type="text" id="city-input" class="translatable" data-i18n-placeholder="cityPlaceholder" placeholder="Enter your village, town or district">
+        <button class="btn" id="detect-weather-btn" data-i18n="detectBtn">Detect weather</button>
+        <button class="btn outline" id="use-location-btn" data-i18n="locBtn">Use my location</button>
+      </div>
+      <div class="status-line translatable" id="locate-status" data-i18n="statusDefault">No location set yet — search above or share your location.</div>
+      <div class="stat-row">
+        <div class="stat"><div class="k translatable" data-i18n="statTemp">Temperature</div><div class="v mono" id="stat-temp">—</div></div>
+        <div class="stat"><div class="k translatable" data-i18n="statHumidity">Humidity</div><div class="v mono" id="stat-humidity">—</div></div>
+        <div class="stat"><div class="k translatable" data-i18n="statWind">Wind</div><div class="v mono" id="stat-wind">—</div></div>
+      </div>
+      <div class="forecast-strip" id="forecast-strip"></div>
+    </div>
+  </section>
+
+  <section id="ground" style="margin-bottom:48px;">
+    <div class="section-head">
+      <h2 class="translatable" data-i18n="groundHead">Ground Reading</h2>
+      <span class="tag translatable" data-i18n="groundTag">Manual input · Field sample</span>
+    </div>
+    <div class="card-plain">
+      <div class="panel-title"><span class="panel-dot ground"></span><strong class="translatable" data-i18n="plotReadings">Your plot's readings</strong></div>
+
+      <div class="gauge-row">
+        <div class="gauge">
+          <div class="gauge-dial" id="gauge-moisture" style="--pct:42;"></div>
+          <div class="val" id="moisture-val">42%</div>
+          <div class="label translatable" data-i18n="gMoisture">Moisture</div>
+        </div>
+        <div class="gauge">
+          <div class="gauge-dial" id="gauge-ph" style="--pct:46;"></div>
+          <div class="val" id="ph-val">6.5</div>
+          <div class="label translatable" data-i18n="gPh">Soil pH</div>
+        </div>
+        <div class="gauge">
+          <div class="gauge-dial" id="gauge-temp" style="--pct:53;"></div>
+          <div class="val" id="soiltemp-val">24°C</div>
+          <div class="label translatable" data-i18n="gTemp">Soil temp</div>
+        </div>
+      </div>
+
+      <div class="slider-group">
+        <label><span class="translatable" data-i18n="lMoisture">Moisture</span></label>
+        <input type="range" id="moisture" min="0" max="100" value="42">
+      </div>
+      <div class="slider-group">
+        <label><span class="translatable" data-i18n="lPh">Soil pH</span></label>
+        <input type="range" id="ph" min="35" max="90" value="65">
+      </div>
+      <div class="slider-group">
+        <label><span class="translatable" data-i18n="lTemp">Soil temperature</span></label>
+        <input type="range" id="soiltemp" min="5" max="45" value="24">
+      </div>
+
+      <div class="field">
+        <label class="translatable" data-i18n="textureLabel">Texture</label>
+        <select id="texture">
+          <option value="sandy" data-i18n="texSandy">Sandy — drains fast, low retention</option>
+          <option value="loamy" selected data-i18n="texLoamy">Loamy — balanced, ideal for most crops</option>
+          <option value="clay" data-i18n="texClay">Clay — retains water, slow drainage</option>
+          <option value="silty" data-i18n="texSilty">Silty — fertile, moderate drainage</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label class="translatable" data-i18n="cropLabel">Crop</label>
+        <select id="crop">
+          <option value="rice" data-i18n="cropRice">Rice</option>
+          <option value="wheat" data-i18n="cropWheat">Wheat</option>
+          <option value="cotton" data-i18n="cropCotton">Cotton</option>
+          <option value="sugarcane" data-i18n="cropSugarcane">Sugarcane</option>
+          <option value="maize" data-i18n="cropMaize">Maize</option>
+          <option value="groundnut" data-i18n="cropGroundnut">Groundnut</option>
+          <option value="vegetables" data-i18n="cropVegetables">Vegetables (general)</option>
+        </select>
+      </div>
+
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:6px;">
+        <button class="btn" id="analyze-btn" data-i18n="analyzeBtn">Analyze ground reading</button>
+        <button class="btn stamp-btn" id="save-btn" data-i18n="saveBtn">Save this reading</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="insights" style="margin-bottom:48px;">
+    <div class="section-head">
+      <h2 class="translatable" data-i18n="insightsHead">Field Insights</h2>
+      <span class="tag translatable" data-i18n="insightsTag">Sky + Ground + Crop</span>
+    </div>
+    <div id="insights-body">
+      <div class="empty-note translatable" data-i18n="insightsEmpty">Set your location and analyze your ground reading — insights appear here once the sky, ground and crop are all read.</div>
+    </div>
+  </section>
+
+  <section id="history">
+    <div class="section-head">
+      <h2 class="translatable" data-i18n="historyHead">History Log</h2>
+      <span class="tag translatable" data-i18n="historyTag">Saved on this device</span>
+    </div>
+    <div class="card-plain">
+      <div id="history-body">
+        <div class="empty-note translatable" data-i18n="historyEmpty">No readings saved yet. Analyze a ground reading, then "Save this reading" to start your log.</div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<footer>
+  <span class="translatable" data-i18n="footerLeft">AgriMindAI — read the field, both ways.</span>
+  <span class="translatable" data-i18n="footerRight">Weather data via Open-Meteo · Readings saved to this device only</span>
+</footer>
+
+<script>
+/* ---------------- Translations ---------------- */
+const STRINGS = {
+  en:{
+    brandTitle:"AgriMindAI", brandSub:"Field Log & Forecast",
+    tabSky:"Sky Reading", tabGround:"Ground Reading", tabInsights:"Insights", tabHistory:"History Log",
+    skyHead:"Sky Reading", skyTag:"Live · Open-Meteo",
+    awaiting:"Awaiting location", cityPlaceholder:"Enter your village, town or district",
+    detectBtn:"Detect weather", locBtn:"Use my location",
+    statusDefault:"No location set yet — search above or share your location.",
+    statTemp:"Temperature", statHumidity:"Humidity", statWind:"Wind",
+    groundHead:"Ground Reading", groundTag:"Manual input · Field sample",
+    plotReadings:"Your plot's readings",
+    gMoisture:"Moisture", gPh:"Soil pH", gTemp:"Soil temp",
+    lMoisture:"Moisture", lPh:"Soil pH", lTemp:"Soil temperature",
+    textureLabel:"Texture",
+    texSandy:"Sandy — drains fast, low retention", texLoamy:"Loamy — balanced, ideal for most crops",
+    texClay:"Clay — retains water, slow drainage", texSilty:"Silty — fertile, moderate drainage",
+    cropLabel:"Crop", cropRice:"Rice", cropWheat:"Wheat", cropCotton:"Cotton", cropSugarcane:"Sugarcane",
+    cropMaize:"Maize", cropGroundnut:"Groundnut", cropVegetables:"Vegetables (general)",
+    analyzeBtn:"Analyze ground reading", saveBtn:"Save this reading",
+    insightsHead:"Field Insights", insightsTag:"Sky + Ground + Crop",
+    insightsEmpty:"Set your location and analyze your ground reading — insights appear here once the sky, ground and crop are all read.",
+    historyHead:"History Log", historyTag:"Saved on this device",
+    historyEmpty:"No readings saved yet. Analyze a ground reading, then \"Save this reading\" to start your log.",
+    footerLeft:"AgriMindAI — read the field, both ways.",
+    footerRight:"Weather data via Open-Meteo · Readings saved to this device only",
+    thDate:"Date", thCrop:"Crop", thMoisture:"Moisture", thPh:"pH", thTemp:"Temp", thTexture:"Texture", thDelete:"",
+    savedNote:"Reading saved to your history log.",
+    weatherAdd:"Add a sky reading above for weather-aware recommendations too.",
+    irrigHoldTitle:"Hold off on watering", irrigHoldBody:"Ground moisture is low, but rain is likely in the next two days — wait and let the sky do the work before you irrigate.",
+    irrigNowTitle:"Irrigate soon", irrigNowBody:"Ground moisture is running low and no significant rain is in the forecast. Plan a watering session in the next day or two.",
+    irrigHighTitle:"Ease up on water", irrigHighBody:"Moisture is already high. Extra irrigation now risks waterlogging and root stress — let the soil breathe.",
+    irrigOkTitle:"Moisture is on track", irrigOkBody:"Current levels sit in a healthy range for most field crops. Recheck after any rain event.",
+    phLowTitle:"Soil runs acidic", phLowBody:"A pH below 5.5 can limit nutrient uptake for many crops. Consider liming and retest in a few weeks.",
+    phHighTitle:"Soil runs alkaline", phHighBody:"Above pH 7.5, iron and phosphorus can become harder for plants to absorb. Organic matter or sulfur amendments help bring it down.",
+    phOkTitle:"pH is in a good range", phOkBody:"This pH supports nutrient availability for the majority of common field and vegetable crops.",
+    heatTitle:"Heat stress risk ahead", heatBody:"Daytime highs above 36°C are forecast this week. Consider early-morning irrigation and shade for sensitive seedlings.",
+    tagIrrigation:"Irrigation", tagChemistry:"Soil chemistry", tagTexture:"Texture", tagHeat:"Heat outlook", tagCrop:"Crop fit",
+    texNote_sandy:"Sandy soil drains fast — water more often, in smaller amounts.",
+    texNote_clay:"Clay soil holds water — space out irrigation and watch for pooling after heavy rain.",
+    texNote_loamy:"Loamy soil balances drainage and retention well — a forgiving base for most planting plans.",
+    texNote_silty:"Silty soil holds moisture and nutrients well but can compact — avoid working it while wet.",
+    cropFitGood:"looks like a good match for your current moisture and pH.",
+    cropFitMoistureLow:"prefers more moisture than your plot currently has — consider more frequent watering.",
+    cropFitMoistureHigh:"prefers drier conditions than your plot currently has — watch for waterlogging.",
+    cropFitPhOff:"prefers a different pH range than your current reading — amendments may help.",
+  },
+  hi:{
+    brandTitle:"एग्रीमाइंडएआई", brandSub:"खेत लॉग और पूर्वानुमान",
+    tabSky:"आकाश रीडिंग", tabGround:"मिट्टी रीडिंग", tabInsights:"जानकारी", tabHistory:"इतिहास लॉग",
+    skyHead:"आकाश रीडिंग", skyTag:"लाइव · Open-Meteo",
+    awaiting:"स्थान की प्रतीक्षा है", cityPlaceholder:"अपना गांव, शहर या जिला दर्ज करें",
+    detectBtn:"मौसम जानें", locBtn:"मेरा स्थान उपयोग करें",
+    statusDefault:"अभी तक कोई स्थान सेट नहीं है — ऊपर खोजें या अपना स्थान साझा करें।",
+    statTemp:"तापमान", statHumidity:"नमी", statWind:"हवा",
+    groundHead:"मिट्टी रीडिंग", groundTag:"मैनुअल इनपुट · खेत का नमूना",
+    plotReadings:"आपके खेत की रीडिंग",
+    gMoisture:"नमी", gPh:"मिट्टी का पीएच", gTemp:"मिट्टी का तापमान",
+    lMoisture:"नमी", lPh:"मिट्टी का पीएच", lTemp:"मिट्टी का तापमान",
+    textureLabel:"मिट्टी की बनावट",
+    texSandy:"रेतीली — जल्दी सूखती है, कम जलधारण", texLoamy:"दोमट — संतुलित, अधिकांश फसलों के लिए उपयुक्त",
+    texClay:"चिकनी मिट्टी — पानी रोकती है, धीमी निकासी", texSilty:"सिल्टी — उपजाऊ, मध्यम निकासी",
+    cropLabel:"फसल", cropRice:"धान", cropWheat:"गेहूं", cropCotton:"कपास", cropSugarcane:"गन्ना",
+    cropMaize:"मक्का", cropGroundnut:"मूंगफली", cropVegetables:"सब्जियां (सामान्य)",
+    analyzeBtn:"मिट्टी रीडिंग जांचें", saveBtn:"यह रीडिंग सहेजें",
+    insightsHead:"खेत की जानकारी", insightsTag:"आकाश + मिट्टी + फसल",
+    insightsEmpty:"अपना स्थान सेट करें और मिट्टी रीडिंग जांचें — आकाश, मिट्टी और फसल तीनों पढ़े जाने पर यहां जानकारी दिखेगी।",
+    historyHead:"इतिहास लॉग", historyTag:"इस डिवाइस पर सहेजा गया",
+    historyEmpty:"अभी तक कोई रीडिंग सहेजी नहीं गई। मिट्टी रीडिंग जांचें, फिर \"यह रीडिंग सहेजें\" दबाएं।",
+    footerLeft:"एग्रीमाइंडएआई — खेत को दोनों तरफ से पढ़ें।",
+    footerRight:"मौसम डेटा Open-Meteo द्वारा · रीडिंग केवल इस डिवाइस पर सहेजी जाती हैं",
+    thDate:"तारीख", thCrop:"फसल", thMoisture:"नमी", thPh:"पीएच", thTemp:"तापमान", thTexture:"बनावट", thDelete:"",
+    savedNote:"रीडिंग आपके इतिहास लॉग में सहेजी गई।",
+    weatherAdd:"मौसम-आधारित सुझावों के लिए ऊपर आकाश रीडिंग भी जोड़ें।",
+    irrigHoldTitle:"अभी सिंचाई न करें", irrigHoldBody:"मिट्टी में नमी कम है, लेकिन अगले दो दिनों में बारिश की संभावना है — सिंचाई से पहले प्रतीक्षा करें।",
+    irrigNowTitle:"जल्द सिंचाई करें", irrigNowBody:"मिट्टी में नमी कम हो रही है और बारिश की कोई संभावना नहीं है। अगले एक-दो दिन में सिंचाई की योजना बनाएं।",
+    irrigHighTitle:"पानी कम करें", irrigHighBody:"नमी पहले से अधिक है। अभी अतिरिक्त सिंचाई से जलभराव और जड़ों को नुकसान हो सकता है।",
+    irrigOkTitle:"नमी सही स्तर पर है", irrigOkBody:"वर्तमान स्तर अधिकांश फसलों के लिए स्वस्थ सीमा में है। बारिश के बाद फिर से जांचें।",
+    phLowTitle:"मिट्टी अम्लीय है", phLowBody:"5.5 से कम पीएच कई फसलों के लिए पोषक तत्वों के अवशोषण को सीमित कर सकता है। चूना डालने पर विचार करें।",
+    phHighTitle:"मिट्टी क्षारीय है", phHighBody:"7.5 से अधिक पीएच पर लोहा और फॉस्फोरस अवशोषित करना कठिन हो जाता है। जैविक खाद मदद कर सकती है।",
+    phOkTitle:"पीएच अच्छी सीमा में है", phOkBody:"यह पीएच अधिकांश फसलों के लिए पोषक तत्वों की उपलब्धता का समर्थन करता है।",
+    heatTitle:"आगे गर्मी का खतरा", heatBody:"इस सप्ताह दिन का तापमान 36°C से अधिक रहने का अनुमान है। सुबह जल्दी सिंचाई और छाया पर विचार करें।",
+    tagIrrigation:"सिंचाई", tagChemistry:"मिट्टी रसायन", tagTexture:"बनावट", tagHeat:"गर्मी पूर्वानुमान", tagCrop:"फसल अनुकूलता",
+    texNote_sandy:"रेतीली मिट्टी जल्दी सूखती है — अधिक बार, कम मात्रा में पानी दें।",
+    texNote_clay:"चिकनी मिट्टी पानी रोकती है — सिंचाई के बीच अंतर रखें और भारी बारिश के बाद जलभराव देखें।",
+    texNote_loamy:"दोमट मिट्टी निकासी और जलधारण में संतुलन रखती है — अधिकांश योजनाओं के लिए उपयुक्त आधार।",
+    texNote_silty:"सिल्टी मिट्टी नमी और पोषक तत्व अच्छे से रखती है पर दब सकती है — गीली होने पर काम न करें।",
+    cropFitGood:"आपकी वर्तमान नमी और पीएच के लिए अच्छा मेल है।",
+    cropFitMoistureLow:"इस फसल को आपके खेत से अधिक नमी चाहिए — अधिक बार सिंचाई पर विचार करें।",
+    cropFitMoistureHigh:"इस फसल को आपके खेत से कम नमी चाहिए — जलभराव से सावधान रहें।",
+    cropFitPhOff:"इस फसल के लिए आपके वर्तमान पीएच से अलग सीमा उपयुक्त है — संशोधन मदद कर सकता है।",
+  },
+  ta:{
+    brandTitle:"அக்ரிமைண்ட்AI", brandSub:"வயல் பதிவு & வானிலை",
+    tabSky:"வான் அளவீடு", tabGround:"மண் அளவீடு", tabInsights:"பரிந்துரைகள்", tabHistory:"பதிவு வரலாறு",
+    skyHead:"வான் அளவீடு", skyTag:"நேரடி · Open-Meteo",
+    awaiting:"இடம் தேர்ந்தெடுக்கப்படவில்லை", cityPlaceholder:"உங்கள் ஊர், நகரம் அல்லது மாவட்டத்தை உள்ளிடவும்",
+    detectBtn:"வானிலையை அறிக", locBtn:"என் இருப்பிடத்தைப் பயன்படுத்து",
+    statusDefault:"இதுவரை இடம் அமைக்கப்படவில்லை — மேலே தேடவும் அல்லது இருப்பிடத்தைப் பகிரவும்.",
+    statTemp:"வெப்பநிலை", statHumidity:"ஈரப்பதம்", statWind:"காற்று",
+    groundHead:"மண் அளவீடு", groundTag:"கைமுறை உள்ளீடு · வயல் மாதிரி",
+    plotReadings:"உங்கள் நிலத்தின் அளவீடுகள்",
+    gMoisture:"ஈரப்பதம்", gPh:"மண் pH", gTemp:"மண் வெப்பநிலை",
+    lMoisture:"ஈரப்பதம்", lPh:"மண் pH", lTemp:"மண் வெப்பநிலை",
+    textureLabel:"மண் வகை",
+    texSandy:"மணல் மண் — விரைவாக வடிகிறது, குறைந்த நீர்த்தேக்கம்", texLoamy:"களிமண் கலந்த — சமநிலையானது, பெரும்பாலான பயிர்களுக்கு ஏற்றது",
+    texClay:"களிமண் — நீரைத் தக்கவைக்கும், மெதுவான வடிகால்", texSilty:"வண்டல் மண் — வளமானது, மிதமான வடிகால்",
+    cropLabel:"பயிர்", cropRice:"நெல்", cropWheat:"கோதுமை", cropCotton:"பருத்தி", cropSugarcane:"கரும்பு",
+    cropMaize:"சோளம்", cropGroundnut:"நிலக்கடலை", cropVegetables:"காய்கறிகள் (பொது)",
+    analyzeBtn:"மண் அளவீட்டை பகுப்பாய்வு செய்", saveBtn:"இந்த அளவீட்டை சேமி",
+    insightsHead:"வயல் பரிந்துரைகள்", insightsTag:"வானம் + மண் + பயிர்",
+    insightsEmpty:"உங்கள் இடத்தை அமைத்து மண் அளவீட்டை பகுப்பாய்வு செய்யவும் — வானம், மண், பயிர் மூன்றும் படிக்கப்பட்டதும் பரிந்துரைகள் இங்கே தோன்றும்.",
+    historyHead:"பதிவு வரலாறு", historyTag:"இந்த சாதனத்தில் சேமிக்கப்பட்டது",
+    historyEmpty:"இதுவரை அளவீடுகள் எதுவும் சேமிக்கப்படவில்லை. மண் அளவீட்டை பகுப்பாய்வு செய்து, \"இந்த அளவீட்டை சேமி\" என்பதை அழுத்தவும்.",
+    footerLeft:"அக்ரிமைண்ட்AI — வயலை இரு புறமும் படியுங்கள்.",
+    footerRight:"வானிலை தரவு Open-Meteo மூலம் · அளவீடுகள் இந்த சாதனத்தில் மட்டும் சேமிக்கப்படும்",
+    thDate:"தேதி", thCrop:"பயிர்", thMoisture:"ஈரப்பதம்", thPh:"pH", thTemp:"வெப்பநிலை", thTexture:"வகை", thDelete:"",
+    savedNote:"அளவீடு உங்கள் பதிவு வரலாற்றில் சேமிக்கப்பட்டது.",
+    weatherAdd:"வானிலை சார்ந்த பரிந்துரைகளுக்கு மேலே வான் அளவீட்டையும் சேர்க்கவும்.",
+    irrigHoldTitle:"நீர்ப்பாசனத்தை தாமதிக்கவும்", irrigHoldBody:"மண் ஈரப்பதம் குறைவாக உள்ளது, ஆனால் அடுத்த இரண்டு நாட்களில் மழை வாய்ப்புள்ளது — நீர்ப்பாசனத்திற்கு முன் காத்திருங்கள்.",
+    irrigNowTitle:"விரைவில் நீர்ப்பாசனம் செய்யவும்", irrigNowBody:"மண் ஈரப்பதம் குறைந்து வருகிறது, குறிப்பிடத்தக்க மழை எதிர்பார்க்கப்படவில்லை. அடுத்த ஒரு அல்லது இரண்டு நாட்களில் நீர்ப்பாசனம் திட்டமிடவும்.",
+    irrigHighTitle:"நீரைக் குறைக்கவும்", irrigHighBody:"ஈரப்பதம் ஏற்கனவே அதிகமாக உள்ளது. கூடுதல் நீர்ப்பாசனம் நீர்த்தேக்கம் மற்றும் வேர் பாதிப்பை ஏற்படுத்தலாம்.",
+    irrigOkTitle:"ஈரப்பதம் சரியான நிலையில் உள்ளது", irrigOkBody:"தற்போதைய நிலை பெரும்பாலான பயிர்களுக்கு ஆரோக்கியமான வரம்பில் உள்ளது. மழைக்குப் பிறகு மீண்டும் சரிபார்க்கவும்.",
+    phLowTitle:"மண் அமிலத்தன்மை கொண்டது", phLowBody:"5.5 க்கும் குறைவான pH பல பயிர்களுக்கு ஊட்டச்சத்து உறிஞ்சுதலை கட்டுப்படுத்தும். சுண்ணாம்பு சேர்ப்பதை பரிசீலிக்கவும்.",
+    phHighTitle:"மண் காரத்தன்மை கொண்டது", phHighBody:"7.5 க்கு மேல் இரும்பு மற்றும் பாஸ்பரஸை உறிஞ்சுவது கடினமாகும். இயற்கை உரம் உதவும்.",
+    phOkTitle:"pH நல்ல வரம்பில் உள்ளது", phOkBody:"இந்த pH பெரும்பாலான பயிர்களுக்கு ஊட்டச்சத்து கிடைப்பதை ஆதரிக்கிறது.",
+    heatTitle:"முன்னால் வெப்ப அழுத்த ஆபத்து", heatBody:"இந்த வாரம் பகல் வெப்பநிலை 36°C க்கு மேல் இருக்கும் என எதிர்பார்க்கப்படுகிறது. அதிகாலை நீர்ப்பாசனத்தை பரிசீலிக்கவும்.",
+    tagIrrigation:"நீர்ப்பாசனம்", tagChemistry:"மண் வேதியியல்", tagTexture:"மண் வகை", tagHeat:"வெப்ப முன்னறிவிப்பு", tagCrop:"பயிர் பொருத்தம்",
+    texNote_sandy:"மணல் மண் விரைவாக வடிகிறது — அடிக்கடி, சிறிய அளவில் நீர் பாய்ச்சவும்.",
+    texNote_clay:"களிமண் நீரைத் தக்கவைக்கும் — நீர்ப்பாசனத்திற்கு இடைவெளி விடவும், கனமழைக்குப் பின் நீர்த்தேக்கத்தை கவனிக்கவும்.",
+    texNote_loamy:"களிமண் கலந்த மண் வடிகால் மற்றும் நீர்த்தேக்கத்தை சமநிலைப்படுத்துகிறது — பெரும்பாலான திட்டங்களுக்கு ஏற்றது.",
+    texNote_silty:"வண்டல் மண் ஈரப்பதத்தையும் ஊட்டச்சத்தையும் நன்கு தக்கவைக்கும் ஆனால் இறுகலாம் — ஈரமாக இருக்கும்போது உழாதீர்கள்.",
+    cropFitGood:"உங்கள் தற்போதைய ஈரப்பதம் மற்றும் pH க்கு ஏற்றதாக உள்ளது.",
+    cropFitMoistureLow:"இந்த பயிருக்கு உங்கள் நிலத்தை விட அதிக ஈரப்பதம் தேவை — அடிக்கடி நீர்ப்பாசனத்தை பரிசீலிக்கவும்.",
+    cropFitMoistureHigh:"இந்த பயிருக்கு உங்கள் நிலத்தை விட குறைந்த ஈரப்பதம் போதும் — நீர்த்தேக்கத்தை கவனியுங்கள்.",
+    cropFitPhOff:"இந்த பயிருக்கு உங்கள் தற்போதைய pH இலிருந்து வேறுபட்ட வரம்பு ஏற்றது — மண் திருத்தங்கள் உதவலாம்.",
+  }
+};
+let LANG = 'en';
+function t(key){ return (STRINGS[LANG] && STRINGS[LANG][key]) || STRINGS.en[key] || key; }
+
+function applyLanguage(lang){
+  LANG = lang;
+  document.body.setAttribute('data-lang', lang);
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.getAttribute('data-i18n')); });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.setAttribute('placeholder', t(el.getAttribute('data-i18n-placeholder'))); });
+  if(!weatherData){ document.getElementById('sky-location').textContent = t('awaiting'); }
+  maybeRenderInsights();
+  renderHistory();
+}
+document.getElementById('lang-select').addEventListener('change', e => applyLanguage(e.target.value));
+
+/* ---------------- Crop profiles ---------------- */
+const CROPS = {
+  rice:{ moisture:[70,90], ph:[5.5,6.5] },
+  wheat:{ moisture:[40,60], ph:[6.0,7.5] },
+  cotton:{ moisture:[35,55], ph:[6.0,7.5] },
+  sugarcane:{ moisture:[60,80], ph:[6.0,7.5] },
+  maize:{ moisture:[45,65], ph:[5.8,7.0] },
+  groundnut:{ moisture:[35,55], ph:[6.0,6.5] },
+  vegetables:{ moisture:[50,70], ph:[6.0,6.8] },
+};
+
+let weatherData = null;
+let soilData = null;
+
+/* ---------------- Gauges ---------------- */
+function setGauge(id, pct, valText){
+  document.getElementById(id).style.setProperty('--pct', Math.max(0,Math.min(100,pct)));
+}
+
+function updateReadouts(){
+  const moisture = +document.getElementById('moisture').value;
+  const phRaw = +document.getElementById('ph').value;
+  const soiltemp = +document.getElementById('soiltemp').value;
+  document.getElementById('moisture-val').textContent = moisture + '%';
+  document.getElementById('ph-val').textContent = (phRaw/10).toFixed(1);
+  document.getElementById('soiltemp-val').textContent = soiltemp + '°C';
+  setGauge('gauge-moisture', moisture);
+  setGauge('gauge-ph', ((phRaw/10) / 14) * 100);
+  setGauge('gauge-temp', (soiltemp / 45) * 100);
+}
+['moisture','ph','soiltemp'].forEach(id => document.getElementById(id).addEventListener('input', updateReadouts));
+updateReadouts();
+
+/* ---------------- Weather ---------------- */
+async function fetchWeatherFor(lat, lon, label){
+  document.getElementById('locate-status').textContent = label;
+  try{
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto`;
+    const res = await fetch(url);
+    const data = await res.json();
+    weatherData = data;
+    renderWeather(data, label);
+    maybeRenderInsights();
+  }catch(err){
+    document.getElementById('locate-status').textContent = 'Network error — try again.';
+  }
+}
+function renderWeather(data, label){
+  document.getElementById('sky-location').textContent = label;
+  document.getElementById('stat-temp').textContent = Math.round(data.current.temperature_2m) + '°C';
+  document.getElementById('stat-humidity').textContent = data.current.relative_humidity_2m + '%';
+  document.getElementById('stat-wind').textContent = Math.round(data.current.wind_speed_10m) + ' km/h';
+  const strip = document.getElementById('forecast-strip');
+  strip.innerHTML = '';
+  const days = data.daily.time.slice(0,5);
+  const dayNames = days.map(d => new Date(d).toLocaleDateString(undefined,{weekday:'short'}));
+  days.forEach((d,i) => {
+    const el = document.createElement('div');
+    el.className = 'fday';
+    el.innerHTML = `<div class="d">${dayNames[i]}</div><div class="t">${Math.round(data.daily.temperature_2m_max[i])}°/${Math.round(data.daily.temperature_2m_min[i])}°</div><div class="p">${data.daily.precipitation_probability_max[i]}%</div>`;
+    strip.appendChild(el);
+  });
+}
+document.getElementById('detect-weather-btn').addEventListener('click', async () => {
+  const city = document.getElementById('city-input').value.trim();
+  if(!city){ document.getElementById('locate-status').textContent = 'Type a place name first.'; return; }
+  document.getElementById('locate-status').textContent = 'Searching…';
+  try{
+    const geo = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1`);
+    const geoData = await geo.json();
+    if(!geoData.results || !geoData.results.length){
+      document.getElementById('locate-status').textContent = 'No place found — try a nearby larger town.';
+      return;
+    }
+    const r = geoData.results[0];
+    fetchWeatherFor(r.latitude, r.longitude, [r.name, r.admin1, r.country].filter(Boolean).join(', '));
+  }catch(err){
+    document.getElementById('locate-status').textContent = 'Could not search right now.';
+  }
+});
+document.getElementById('use-location-btn').addEventListener('click', () => {
+  if(!navigator.geolocation){ document.getElementById('locate-status').textContent = 'Location access not available.'; return; }
+  document.getElementById('locate-status').textContent = 'Requesting location…';
+  navigator.geolocation.getCurrentPosition(
+    pos => fetchWeatherFor(pos.coords.latitude, pos.coords.longitude, 'Current location'),
+    () => { document.getElementById('locate-status').textContent = 'Location access denied.'; }
+  );
+});
+
+/* ---------------- Soil analysis ---------------- */
+function analyzeSoil(){
+  soilData = {
+    moisture: +document.getElementById('moisture').value,
+    ph: +document.getElementById('ph').value / 10,
+    soiltemp: +document.getElementById('soiltemp').value,
+    texture: document.getElementById('texture').value,
+    crop: document.getElementById('crop').value,
+  };
+  maybeRenderInsights();
+  document.getElementById('insights').scrollIntoView({behavior:'smooth'});
+}
+document.getElementById('analyze-btn').addEventListener('click', analyzeSoil);
+
+function maybeRenderInsights(){
+  const body = document.getElementById('insights-body');
+  if(!soilData){ body.innerHTML = `<div class="empty-note">${t('insightsEmpty')}</div>`; return; }
+  const cards = [];
+  const rainSoon = weatherData ? weatherData.daily.precipitation_probability_max.slice(0,2).some(p => p >= 50) : null;
+
+  if(soilData.moisture < 30){
+    if(rainSoon){ cards.push({tag:t('tagIrrigation'), title:t('irrigHoldTitle'), body:t('irrigHoldBody'), cls:'info'}); }
+    else{ cards.push({tag:t('tagIrrigation'), title:t('irrigNowTitle'), body:t('irrigNowBody'), cls:'warn'}); }
+  } else if(soilData.moisture > 75){
+    cards.push({tag:t('tagIrrigation'), title:t('irrigHighTitle'), body:t('irrigHighBody'), cls:'warn'});
+  } else {
+    cards.push({tag:t('tagIrrigation'), title:t('irrigOkTitle'), body:t('irrigOkBody'), cls:''});
+  }
+
+  if(soilData.ph < 5.5){ cards.push({tag:t('tagChemistry'), title:t('phLowTitle'), body:t('phLowBody'), cls:'warn'}); }
+  else if(soilData.ph > 7.5){ cards.push({tag:t('tagChemistry'), title:t('phHighTitle'), body:t('phHighBody'), cls:'warn'}); }
+  else{ cards.push({tag:t('tagChemistry'), title:t('phOkTitle'), body:t('phOkBody'), cls:''}); }
+
+  cards.push({tag:t('tagTexture'), title:t('texture' === '' ? '' : (document.getElementById('texture').options[document.getElementById('texture').selectedIndex].text)), body:t('texNote_' + soilData.texture), cls:'info'});
+
+  if(weatherData){
+    const maxTemp = Math.max(...weatherData.daily.temperature_2m_max.slice(0,3));
+    if(maxTemp > 36){ cards.push({tag:t('tagHeat'), title:t('heatTitle'), body:t('heatBody'), cls:'warn'}); }
+  }
+
+  const profile = CROPS[soilData.crop];
+  const cropLabel = document.getElementById('crop').options[document.getElementById('crop').selectedIndex].text;
+  let cropBody, cropCls;
+  if(soilData.moisture < profile.moisture[0]){ cropBody = cropLabel + ' ' + t('cropFitMoistureLow'); cropCls='warn'; }
+  else if(soilData.moisture > profile.moisture[1]){ cropBody = cropLabel + ' ' + t('cropFitMoistureHigh'); cropCls='warn'; }
+  else if(soilData.ph < profile.ph[0] || soilData.ph > profile.ph[1]){ cropBody = cropLabel + ' ' + t('cropFitPhOff'); cropCls='warn'; }
+  else{ cropBody = cropLabel + ' ' + t('cropFitGood'); cropCls=''; }
+  cards.push({tag:t('tagCrop'), title:cropLabel, body:cropBody, cls:cropCls});
+
+  body.innerHTML = '<div class="cards"></div>';
+  const container = body.querySelector('.cards');
+  cards.forEach(c => {
+    const el = document.createElement('div');
+    el.className = 'icard ' + (c.cls || '');
+    el.innerHTML = `<span class="tag">${c.tag}</span><h3>${c.title}</h3><p>${c.body}</p>`;
+    container.appendChild(el);
+  });
+  if(!weatherData){
+    const note = document.createElement('div');
+    note.style.cssText = 'margin-top:14px; font-size:0.8rem; color:var(--ink-soft);';
+    note.textContent = t('weatherAdd');
+    body.appendChild(note);
+  }
+}
+
+/* ---------------- Persistent history (window.storage) ---------------- */
+const HISTORY_KEY = 'agrimindai-readings';
+let historyCache = [];
+
+async function loadHistory(){
+  try{
+    const res = await window.storage.get(HISTORY_KEY, false);
+    historyCache = res && res.value ? JSON.parse(res.value) : [];
+  }catch(err){
+    historyCache = [];
+  }
+  renderHistory();
+}
+
+async function saveCurrentReading(){
+  if(!soilData){ analyzeSoil(); if(!soilData) return; }
+  const entry = {
+    ts: Date.now(),
+    date: new Date().toLocaleDateString(),
+    crop: document.getElementById('crop').options[document.getElementById('crop').selectedIndex].text,
+    moisture: soilData.moisture,
+    ph: soilData.ph,
+    soiltemp: soilData.soiltemp,
+    texture: document.getElementById('texture').options[document.getElementById('texture').selectedIndex].text,
+  };
+  historyCache.push(entry);
+  try{
+    await window.storage.set(HISTORY_KEY, JSON.stringify(historyCache), false);
+  }catch(err){ /* best effort */ }
+  renderHistory();
+  document.getElementById('history').scrollIntoView({behavior:'smooth'});
+}
+document.getElementById('save-btn').addEventListener('click', saveCurrentReading);
+
+async function deleteEntry(ts){
+  historyCache = historyCache.filter(e => e.ts !== ts);
+  try{ await window.storage.set(HISTORY_KEY, JSON.stringify(historyCache), false); }catch(err){}
+  renderHistory();
+}
+
+function renderHistory(){
+  const wrap = document.getElementById('history-body');
+  if(!historyCache.length){
+    wrap.innerHTML = `<div class="empty-note">${t('historyEmpty')}</div>`;
+    return;
+  }
+  let rows = historyCache.slice().reverse().map(e => `
+    <tr>
+      <td><span class="row-stamp">${e.date}</span></td>
+      <td>${e.crop}</td>
+      <td class="mono">${e.moisture}%</td>
+      <td class="mono">${e.ph.toFixed(1)}</td>
+      <td class="mono">${e.soiltemp}°C</td>
+      <td>${e.texture}</td>
+      <td><button class="del-btn" data-ts="${e.ts}" title="Delete">✕</button></td>
+    </tr>`).join('');
+  wrap.innerHTML = `<table class="ledger">
+    <thead><tr>
+      <th>${t('thDate')}</th><th>${t('thCrop')}</th><th>${t('thMoisture')}</th><th>${t('thPh')}</th><th>${t('thTemp')}</th><th>${t('thTexture')}</th><th></th>
+    </tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+  wrap.querySelectorAll('.del-btn').forEach(btn => {
+    btn.addEventListener('click', () => deleteEntry(+btn.getAttribute('data-ts')));
+  });
+}
+
+loadHistory();
+</script>
+
+</body>
+</html>
